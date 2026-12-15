@@ -1,3 +1,5 @@
 Shared Folder : https://drive.google.com/drive/folders/1B76qLUrusjTV5r-JA3S83wWcUjL7wCWq
 Dataset : https://drive.google.com/drive/folders/1c9FN-VCUoPuKEhb1a-ziqOZG8DO-g17F?usp=sharing
 Dataset_Id : 1c9FN-VCUoPuKEhb1a-ziqOZG8DO-g17F
+
+Problem Explanation Video : https://d8it4huxumps7.cloudfront.net/files/6ab509c5b7036_ml_challenge_2026_video.mp4
