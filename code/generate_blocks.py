@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from blocking.data import Dataset, Recall, batches, read_metadata, verify_gallery, write_json
+from blocking.progress import RetrievalProgress, RetrievalProgressConfig
 from split_dataset import staging_directory
 
 
@@ -26,8 +27,8 @@ def load_config(args):
         return {}
     with args.config.open(encoding="utf-8") as stream:
         settings = json.load(stream)
-    if not isinstance(settings, dict) or set(settings) - {"lexical", "encoder", "training", "ann"}:
-        raise ValueError("Config must contain only lexical, encoder, training, or ann sections")
+    if not isinstance(settings, dict) or set(settings) - {"lexical", "encoder", "training", "ann", "retrieval"}:
+        raise ValueError("Config must contain only lexical, encoder, training, ann, or retrieval sections")
     return settings
 
 
@@ -170,10 +171,30 @@ def optional_metrics(args, dataset):
     return Recall(truth)
 
 
+def progress_target(dataset, limit, offset):
+    """Read an optional split count without scanning Source 1."""
+    if dataset.prefix != dataset.directory.name:
+        return limit
+    try:
+        with (dataset.directory.parent / "manifest.json").open(encoding="utf-8") as stream:
+            size = json.load(stream)["splits"][dataset.prefix]["records"]["S1"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return limit
+    if type(size) is not int or size < 0:
+        return limit
+    remaining = max(0, size - offset)
+    return (remaining if limit is None else min(remaining, limit)) or None
+
+
 def retrieve(args, dataset):
     outputs = [path.resolve() for path in (args.output, args.pairs, args.metrics) if path]
     if len(outputs) != len(set(outputs)):
         raise ValueError("Candidates, pair details, and metrics must use distinct output paths")
+    progress_config = RetrievalProgressConfig(**load_config(args).get("retrieval", {}))
+    progress = None
+    if not args.no_progress:
+        target = progress_target(dataset, args.query_limit, args.query_offset)
+        progress = RetrievalProgress(progress_config, target)
     retriever, by_country = make_retriever(args, dataset)
     metrics = optional_metrics(args, dataset)
     started = time.perf_counter()
@@ -209,8 +230,8 @@ def retrieve(args, dataset):
                         metrics.add(record.entity_id, ids)
                     total_queries += 1
                     total_pairs += len(ids)
-                if total_queries % (args.batch_size * 100) == 0:
-                    print(f"  {total_queries:,} queries, {total_pairs:,} candidate pairs", flush=True)
+                if progress is not None:
+                    progress.update(total_queries, total_pairs)
         elapsed = time.perf_counter() - started
         if metrics:
             report = metrics.report()
@@ -230,6 +251,8 @@ def retrieve(args, dataset):
                     "lexical_rare_grams": args.lexical_rare_grams,
                 })
             write_json(metrics_path, report)
+    if progress is not None:
+        progress.update(total_queries, total_pairs, finished=True)
     print(f"Wrote {total_pairs:,} candidates for {total_queries:,} queries in {elapsed:.1f}s", flush=True)
     if metrics:
         recall = report["link_recall"]
@@ -267,6 +290,8 @@ def parser_for_cli():
 
     retrieval = command("retrieve", retrieve, "Emit grouped S1 candidates and optional evaluation metrics", "evaluation")
     retrieval.add_argument("--index-dir", type=Path, required=True)
+    retrieval.add_argument("--config", type=Path, help="JSON config with retrieval progress settings")
+    retrieval.add_argument("--no-progress", action="store_true", help="Disable retrieval progress updates")
     retrieval.add_argument("--output", type=Path, required=True)
     retrieval.add_argument("--pairs", type=Path, help="Optional scored pair-per-row TSV")
     retrieval.add_argument("--metrics", type=Path, help="Optional recall report for a labeled split")

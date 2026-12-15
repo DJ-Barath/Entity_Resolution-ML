@@ -31,6 +31,10 @@
     "temperature": 0.07,
     "seed": 42
   },
+  "retrieval": {
+    "progress_interval_seconds": 5.0,
+    "progress_bar_width": 24
+  },
   "ann": {
     "kind": "hnsw",
     "hnsw_m": 16,
