@@ -1,0 +1,6 @@
+tantivy==0.26.2
+anyascii==0.3.3
+numpy>=1.26,<3
+torch>=2.6,<3
+faiss-cpu>=1.10,<2
+gdown>=5.2,<7

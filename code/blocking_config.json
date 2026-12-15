@@ -1,0 +1,44 @@
+{
+  "lexical": {
+    "min_gram": 3,
+    "max_gram": 3,
+    "max_query_grams": 64,
+    "channel_depth": 60,
+    "rrf_constant": 60,
+    "transliteration": true,
+    "country_scope": "same",
+    "writer_memory_mb": 256,
+    "threads": 2
+  },
+  "encoder": {
+    "buckets": 65536,
+    "token_dim": 48,
+    "embedding_dim": 128,
+    "min_gram": 2,
+    "max_gram": 4,
+    "name_grams": 96,
+    "address_grams": 160,
+    "transliteration": true
+  },
+  "training": {
+    "max_anchors": 50000,
+    "epochs": 3,
+    "batch_size": 64,
+    "positives_per_anchor": 2,
+    "hard_negatives": 4,
+    "mining_top_k": 12,
+    "learning_rate": 0.001,
+    "temperature": 0.07,
+    "seed": 42
+  },
+  "ann": {
+    "kind": "hnsw",
+    "hnsw_m": 16,
+    "ef_construction": 100,
+    "ef_search": 80,
+    "country_scope": "same",
+    "batch_size": 512,
+    "threads": 4
+  }
+}
+
