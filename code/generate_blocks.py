@@ -49,6 +49,11 @@ def require_positive(config, names):
             raise ValueError(f"{name} must be a positive integer")
 
 
+def progress_settings(args, settings):
+    config = RetrievalProgressConfig(**settings.get("retrieval", {}))
+    return None if args.no_progress else config
+
+
 def build_lexical(args, dataset):
     from blocking.lexical import LexicalConfig, build_index
 
@@ -63,6 +68,7 @@ def train_dense(args, dataset):
     from blocking.dense import EncoderConfig, TrainingConfig, runtime, train
 
     settings = load_config(args)
+    progress_config = progress_settings(args, settings)
     encoder = EncoderConfig(**settings.get("encoder", {}))
     config = TrainingConfig(**settings.get("training", {}))
     require_positive(encoder, "buckets token_dim embedding_dim min_gram max_gram name_grams address_grams")
@@ -82,21 +88,26 @@ def train_dense(args, dataset):
         lexical = LexicalRetriever(args.negative_index)
     device = runtime(args.device, args.threads)
     with staged_file(args.checkpoint) as temporary:
-        train(dataset, temporary, encoder, config, device, lexical)
+        train(dataset, temporary, encoder, config, device, lexical, progress_config=progress_config)
     print(f"Wrote encoder checkpoint to {args.checkpoint}", flush=True)
 
 
 def build_dense(args, dataset):
     from blocking.dense import AnnConfig, build_index, runtime
 
-    config = AnnConfig(**load_config(args).get("ann", {}))
+    settings = load_config(args)
+    progress_config = progress_settings(args, settings)
+    config = AnnConfig(**settings.get("ann", {}))
     validate_common(config)
     require_positive(config, "hnsw_m ef_construction ef_search batch_size threads")
     if config.kind not in ("hnsw", "flat"):
         raise ValueError("ANN kind must be hnsw or flat")
     device = runtime(args.device, args.threads or config.threads)
     publish_index(
-        args.index_dir, lambda directory: build_index(dataset, directory, args.checkpoint, config, device)
+        args.index_dir,
+        lambda directory: build_index(
+            dataset, directory, args.checkpoint, config, device, progress_config=progress_config,
+        ),
     )
 
 
@@ -172,15 +183,8 @@ def optional_metrics(args, dataset):
 
 
 def progress_target(dataset, limit, offset):
-    """Read an optional split count without scanning Source 1."""
-    if dataset.prefix != dataset.directory.name:
-        return limit
-    try:
-        with (dataset.directory.parent / "manifest.json").open(encoding="utf-8") as stream:
-            size = json.load(stream)["splits"][dataset.prefix]["records"]["S1"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return limit
-    if type(size) is not int or size < 0:
+    size = dataset.record_count(1)
+    if size is None:
         return limit
     remaining = max(0, size - offset)
     return (remaining if limit is None else min(remaining, limit)) or None
@@ -190,9 +194,9 @@ def retrieve(args, dataset):
     outputs = [path.resolve() for path in (args.output, args.pairs, args.metrics) if path]
     if len(outputs) != len(set(outputs)):
         raise ValueError("Candidates, pair details, and metrics must use distinct output paths")
-    progress_config = RetrievalProgressConfig(**load_config(args).get("retrieval", {}))
+    progress_config = progress_settings(args, load_config(args))
     progress = None
-    if not args.no_progress:
+    if progress_config is not None:
         target = progress_target(dataset, args.query_limit, args.query_offset)
         progress = RetrievalProgress(progress_config, target)
     retriever, by_country = make_retriever(args, dataset)
@@ -291,7 +295,6 @@ def parser_for_cli():
     retrieval = command("retrieve", retrieve, "Emit grouped S1 candidates and optional evaluation metrics", "evaluation")
     retrieval.add_argument("--index-dir", type=Path, required=True)
     retrieval.add_argument("--config", type=Path, help="JSON config with retrieval progress settings")
-    retrieval.add_argument("--no-progress", action="store_true", help="Disable retrieval progress updates")
     retrieval.add_argument("--output", type=Path, required=True)
     retrieval.add_argument("--pairs", type=Path, help="Optional scored pair-per-row TSV")
     retrieval.add_argument("--metrics", type=Path, help="Optional recall report for a labeled split")
@@ -307,6 +310,8 @@ def parser_for_cli():
                            help="Run lexical queries concurrently")
     retrieval.add_argument("--lexical-rare-grams", type=positive_int,
                            help="Keep this many of the rarest indexed grams per lexical query channel")
+    for subparser in (training, dense, retrieval):
+        subparser.add_argument("--no-progress", action="store_true", help="Disable progress updates")
     return parser
 
 

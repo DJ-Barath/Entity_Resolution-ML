@@ -3,6 +3,7 @@
 import math
 import random
 import shutil
+import sys
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from functools import lru_cache
@@ -19,6 +20,7 @@ from .data import (
     Hit, TARGET_SOURCES, batches, normalize, read_metadata, transliterate,
     verify_gallery, write_json,
 )
+from .progress import BatchProgress, RetrievalProgressConfig
 
 
 @dataclass(frozen=True)
@@ -165,11 +167,13 @@ def read_selected(dataset, source, identifiers):
     return found
 
 
-def mine_negatives(retriever, queries, labels, config):
+def mine_negatives(retriever, queries, labels, config, *, progress_config=None):
     if retriever is None or config.hard_negatives == 0:
         return {}
     negatives = {}
-    print(f"Mining lexical hard negatives for {len(queries):,} anchors", flush=True)
+    progress = None
+    if progress_config is not None:
+        progress = BatchProgress(progress_config, "Mining lexical hard negatives", "anchors", len(queries))
     for batch in batches(queries.values(), 256):
         for record, hits in zip(batch, retriever.search(batch, config.mining_top_k)):
             positives = labels[record.entity_id]
@@ -177,6 +181,10 @@ def mine_negatives(retriever, queries, labels, config):
             negatives[record.entity_id] = [
                 hit.entity_id for hit in candidates if hit.entity_id not in positives
             ][:config.hard_negatives]
+        if progress is not None:
+            progress.update(len(negatives))
+    if progress is not None:
+        progress.update(len(negatives), finished=True)
     return negatives
 
 
@@ -186,18 +194,25 @@ def multi_positive_loss(q_vectors, t_vectors, positive, temperature):
     return -((log_probabilities * positive).sum(dim=1) / positive.sum(dim=1)).mean()
 
 
-def train(dataset, destination, encoder_config, config, device, lexical_retriever=None):
+def train(dataset, destination, encoder_config, config, device, lexical_retriever=None, *,
+          progress_config=RetrievalProgressConfig()):
     if lexical_retriever is not None:
         verify_gallery(lexical_retriever.metadata, dataset)
     rng = random.Random(config.seed)
     torch.manual_seed(config.seed)
+    if progress_config is not None:
+        print("Sampling labeled S1 anchors", file=sys.stderr, flush=True)
     labels = sample_anchors(dataset, config.max_anchors, rng)
     if not labels:
         raise ValueError("Bi-encoder training requires labeled S1 anchors with matches")
+    if progress_config is not None:
+        print(f"Loading {len(labels):,} sampled S1 anchors", file=sys.stderr, flush=True)
     queries = read_selected(dataset, 1, labels)
-    negatives = mine_negatives(lexical_retriever, queries, labels, config)
+    negatives = mine_negatives(lexical_retriever, queries, labels, config, progress_config=progress_config)
     target_ids = {entity_id for matches in labels.values() for entity_id in matches}
     target_ids.update(entity_id for matches in negatives.values() for entity_id in matches)
+    if progress_config is not None:
+        print(f"Loading {len(target_ids):,} S2/S3 training targets", file=sys.stderr, flush=True)
     targets = {}
     for source in TARGET_SOURCES:
         ids = {entity_id for entity_id in target_ids if entity_id.startswith(f"S{source}-")}
@@ -213,10 +228,15 @@ def train(dataset, destination, encoder_config, config, device, lexical_retrieve
     optimizer = torch.optim.AdamW(encoder.parameters(), lr=config.learning_rate)
     anchor_ids = list(labels)
     means = []
-    print(f"Training on {len(anchor_ids):,} labeled anchors and {len(targets):,} target records", flush=True)
     for epoch in range(config.epochs):
         rng.shuffle(anchor_ids)
         total, steps = 0.0, 0
+        progress = None
+        completed = 0
+        if progress_config is not None:
+            progress = BatchProgress(
+                progress_config, f"Training epoch {epoch + 1}/{config.epochs}", "anchors", len(anchor_ids),
+            )
         for batch in batches(anchor_ids, config.batch_size):
             selected = {}
             for anchor in batch:
@@ -232,20 +252,23 @@ def train(dataset, destination, encoder_config, config, device, lexical_retrieve
                 [[target in labels[anchor] for target in candidate_ids] for anchor in batch],
                 device=device, dtype=torch.bool,
             )
-            if positive.all():
-                continue
-            query_vectors = encoder([tokenize(queries[anchor]) for anchor in batch], device)
-            target_vectors = encoder([tokenize(targets[target]) for target in candidate_ids], device)
-            loss = multi_positive_loss(query_vectors, target_vectors, positive, config.temperature)
-            optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            optimizer.step()
-            total += float(loss.detach())
-            steps += 1
+            if not positive.all():
+                query_vectors = encoder([tokenize(queries[anchor]) for anchor in batch], device)
+                target_vectors = encoder([tokenize(targets[target]) for target in candidate_ids], device)
+                loss = multi_positive_loss(query_vectors, target_vectors, positive, config.temperature)
+                optimizer.zero_grad(set_to_none=True)
+                loss.backward()
+                optimizer.step()
+                total += float(loss.detach())
+                steps += 1
+            if progress is not None:
+                completed += len(batch)
+                progress.update(completed)
         if not steps:
             raise ValueError("No training batch had both a positive and a negative")
         means.append(total / steps)
-        print(f"  Epoch {epoch + 1}/{config.epochs}: loss {means[-1]:.4f}", flush=True)
+        if progress is not None:
+            progress.update(completed, finished=True, detail=f"mean loss {means[-1]:.4f}")
 
     torch.save({
         "encoder_config": asdict(encoder_config),
@@ -281,14 +304,19 @@ def new_index(config, dimension):
     return index
 
 
-def build_index(dataset, directory, checkpoint, config, device):
+def build_index(dataset, directory, checkpoint, config, device, *,
+                progress_config=RetrievalProgressConfig()):
     encoder, tokenize = load_encoder(checkpoint, device)
     dimension = encoder.config.embedding_dim
     shards = []
     for source in TARGET_SOURCES:
-        print(f"Encoding dense S{source}", flush=True)
         spools = {}
         count = 0
+        progress = None
+        if progress_config is not None:
+            progress = BatchProgress(
+                progress_config, f"Encoding dense S{source}", "records", dataset.record_count(source),
+            )
         with ExitStack() as stack:
             for batch in batches(dataset.records(source), config.batch_size):
                 vectors = embed(encoder, tokenize, batch, device)
@@ -303,20 +331,29 @@ def build_index(dataset, directory, checkpoint, config, device):
                     raw.write(vector.tobytes())
                     ids.write(record.entity_id + "\n")
                 count += len(batch)
-                if count % (config.batch_size * 500) == 0:
-                    print(f"  S{source}: {count:,} records", flush=True)
+                if progress is not None:
+                    progress.update(count)
+        indexed = 0
+        if progress is not None:
+            progress.update(count, finished=True)
+            progress = BatchProgress(progress_config, f"Building S{source} FAISS index", "vectors", count)
         for country, (stem, _, _) in spools.items():
             path = directory / f"{stem}.f32"
             rows = path.stat().st_size // (dimension * np.dtype(np.float32).itemsize)
-            print(f"  Building S{source} ANN for {country!r}: {rows:,} vectors", flush=True)
             index = new_index(config, dimension)
             with path.open("rb") as raw:
                 while (vectors := np.fromfile(raw, dtype=np.float32, count=dimension * 16_384)).size:
-                    index.add(vectors.reshape(-1, dimension))
+                    vectors = vectors.reshape(-1, dimension)
+                    index.add(vectors)
+                    if progress is not None:
+                        indexed += len(vectors)
+                        progress.update(indexed)
             faiss.write_index(index, str(directory / f"{stem}.faiss"))
             del index
             path.unlink()
             shards.append({"source": source, "country": country, "stem": stem, "records": rows})
+        if progress is not None:
+            progress.update(indexed, finished=True)
 
     shutil.copyfile(checkpoint, directory / "encoder.pt")
     metadata = {

@@ -81,6 +81,17 @@ class Dataset:
             entity_id, name, address, country = row
             yield Record(entity_id, name, address, country_key(country))
 
+    def record_count(self, number):
+        """Read an optional split count without scanning the TSV."""
+        if self.prefix != self.directory.name:
+            return None
+        try:
+            with (self.directory.parent / "manifest.json").open(encoding="utf-8") as stream:
+                size = json.load(stream)["splits"][self.prefix]["records"][f"S{number}"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        return size if type(size) is int and size >= 0 else None
+
     def ground_truth(self):
         for anchor, raw in read_rows(self.labels, LABEL_COLUMNS):
             yield anchor, tuple(value.strip() for value in raw.split(",") if value.strip())
