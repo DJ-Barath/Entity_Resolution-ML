@@ -1,0 +1,31 @@
+{
+  "backend": "lexical",
+  "config": {
+    "min_gram": 3,
+    "max_gram": 3,
+    "max_query_grams": 64,
+    "channel_depth": 60,
+    "rrf_constant": 60,
+    "transliteration": true,
+    "country_scope": "same",
+    "writer_memory_mb": 256,
+    "threads": 2
+  },
+  "gallery": [
+    {
+      "path": "/content/Entity_Resolution-ML/Dataset/splits/train/train_source2.tsv",
+      "size": 396095087,
+      "mtime_ns": 1797353189225203970
+    },
+    {
+      "path": "/content/Entity_Resolution-ML/Dataset/splits/train/train_source3.tsv",
+      "size": 407902759,
+      "mtime_ns": 1797353274520967366
+    }
+  ],
+  "counts": {
+    "S2": 4031632,
+    "S3": 4233549
+  },
+  "build_seconds": 510.156620898
+}

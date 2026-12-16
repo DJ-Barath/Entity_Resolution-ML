@@ -1,0 +1,55 @@
+{
+  "scope": "submitted",
+  "ground_truth_anchors": 1768501,
+  "submitted_anchors": 1768501,
+  "missing_anchors": 0,
+  "query_coverage": 1.0,
+  "queries": 1768501,
+  "candidate_pairs": 70740040,
+  "candidate_count_p50": 40,
+  "candidate_count_p95": 40,
+  "matched_anchors": 1669538,
+  "anchors_with_all_matches": 882775,
+  "all_matches_recall": 0.5287540625011231,
+  "links_found": 4787176,
+  "links_expected": 6120566,
+  "link_recall": 0.7821459649320014,
+  "by_source": {
+    "S2": {
+      "tp": 2367101,
+      "fp": 33002919,
+      "fn": 592425,
+      "precision": 0.0669239372779546,
+      "recall": 0.7998243637663599,
+      "f1": 0.12351312483586421,
+      "f0_5": 0.08194085630502204
+    },
+    "S3": {
+      "tp": 2420075,
+      "fp": 32949945,
+      "fn": 740965,
+      "precision": 0.06842164635473771,
+      "recall": 0.7655945511603776,
+      "f1": 0.12561684002464504,
+      "f0_5": 0.08365791830151757
+    }
+  },
+  "micro": {
+    "tp": 4787176,
+    "fp": 65952864,
+    "fn": 1333390,
+    "precision": 0.06767279181634615,
+    "recall": 0.7821459649320014,
+    "f1": 0.12456774020230858,
+    "f0_5": 0.0827999857728322
+  },
+  "macro": {
+    "precision": 0.06767279181639377,
+    "recall": 0.7310051133039478,
+    "f1": 0.12225601911694116,
+    "f0_5": 0.0823663963259746
+  },
+  "any_match_recall": 0.9365057878287286,
+  "singleton_anchors": 98963,
+  "empty_singleton_rate": 0.0
+}

@@ -1,0 +1,137 @@
+{
+  "index_settings": {
+    "docstore_compression": "lz4",
+    "docstore_blocksize": 16384
+  },
+  "segments": [
+    {
+      "segment_id": "4a90a87e-ce35-4af2-8a02-2c96d69a2de6",
+      "max_doc": 2674847,
+      "deletes": null
+    },
+    {
+      "segment_id": "30cee57d-d1a2-4497-9f06-d5e1e3cf40a0",
+      "max_doc": 334421,
+      "deletes": null
+    },
+    {
+      "segment_id": "a06ed93a-a808-49d2-9f12-de2cc7ef521e",
+      "max_doc": 334350,
+      "deletes": null
+    },
+    {
+      "segment_id": "4215344a-a410-4407-abf5-bbe3138c7a3b",
+      "max_doc": 334192,
+      "deletes": null
+    },
+    {
+      "segment_id": "1b0993d3-1026-4f11-bcbf-986de1bab243",
+      "max_doc": 334120,
+      "deletes": null
+    },
+    {
+      "segment_id": "e92a27ec-2c07-4af7-ab5d-3edcbbd26e53",
+      "max_doc": 164401,
+      "deletes": null
+    },
+    {
+      "segment_id": "0aa61036-b4b2-44a6-a4ad-5d66cfa5c6ac",
+      "max_doc": 57218,
+      "deletes": null
+    }
+  ],
+  "schema": [
+    {
+      "name": "entity_id",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": true,
+        "fast": false
+      }
+    },
+    {
+      "name": "country",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "short_name",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "freq",
+          "fieldnorms": true,
+          "tokenizer": "character_grams"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "address",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "freq",
+          "fieldnorms": true,
+          "tokenizer": "character_grams"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "name_ascii",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "freq",
+          "fieldnorms": true,
+          "tokenizer": "character_grams"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "short_name_ascii",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": false,
+        "fast": false
+      }
+    }
+  ],
+  "opstamp": 4233564
+}
