@@ -195,9 +195,9 @@ def multi_positive_loss(q_vectors, t_vectors, positive, temperature):
 
 
 def train(dataset, destination, encoder_config, config, device, lexical_retriever=None, *,
-          progress_config=RetrievalProgressConfig()):
+          progress_config=RetrievalProgressConfig(), force_gallery=False):
     if lexical_retriever is not None:
-        verify_gallery(lexical_retriever.metadata, dataset)
+        verify_gallery(lexical_retriever.metadata, dataset, force_gallery=force_gallery)
     rng = random.Random(config.seed)
     torch.manual_seed(config.seed)
     if progress_config is not None:

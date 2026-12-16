@@ -1,9 +1,12 @@
 import csv
 import unittest
+from contextlib import redirect_stderr
 from importlib.util import find_spec
+from io import StringIO
 from pathlib import Path
+from shutil import copy2
 
-from blocking.data import Dataset, Recall, Record, SOURCE_COLUMNS
+from blocking.data import Dataset, Recall, Record, SOURCE_COLUMNS, TARGET_SOURCES, verify_gallery
 from split_dataset import staging_directory
 
 
@@ -45,6 +48,21 @@ class BlockingTests(unittest.TestCase):
         self.assertEqual(report["all_matches_recall"], 0)
         self.assertEqual(report["by_source"]["S3"]["expected"], 1)
         self.assertEqual(report["candidate_pairs"], 2)
+
+    def test_restored_gallery_requires_explicit_override(self):
+        metadata = {"gallery": self.data.gallery_identity()}
+        restored = Dataset.at(self.folder / "restored", self.data.prefix)
+        restored.directory.mkdir()
+        for source in TARGET_SOURCES:
+            copy2(self.data.source(source), restored.source(source))
+
+        verify_gallery(metadata, self.data)
+        with self.assertRaisesRegex(ValueError, "--force-gallery"):
+            verify_gallery(metadata, restored)
+        stderr = StringIO()
+        with redirect_stderr(stderr):
+            verify_gallery(metadata, restored, force_gallery=True)
+        self.assertIn("--force-gallery skips the S2/S3 gallery identity check", stderr.getvalue())
 
     @unittest.skipUnless(find_spec("tantivy"), "Tantivy is required for this integration test")
     def test_lexical_retrieves_both_sources_with_country_filter(self):

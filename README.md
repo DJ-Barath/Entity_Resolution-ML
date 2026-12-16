@@ -62,7 +62,9 @@ python code/generate_blocks.py build-dense --data-dir Dataset/splits/evaluation 
 python code/generate_blocks.py retrieve --data-dir Dataset/splits/evaluation --index-dir Dataset/blocking/eval_dense --config code/blocking_config.json --query-limit 1024 --top-k 20 --output Dataset/blocking/eval_dense_candidates.tsv --pairs Dataset/blocking/eval_dense_pairs.tsv
 ```
 
-For an apples-to-apples comparison, build a lexical index for `Dataset/splits/evaluation` and run it with the same query slice and per-source budget. To generate dense candidates for the entire training partition, build a separate dense index with `--data-dir Dataset/splits/train`, then retrieve using the same directory and omit the query limit. A checkpoint can be reused across galleries. A blocker index is tied to the original S2/S3 paths and file metadata, so rebuild when those change.
+For an apples-to-apples comparison, build a lexical index for `Dataset/splits/evaluation` and run it with the same query slice and per-source budget. To generate dense candidates for the entire training partition, build a separate dense index with `--data-dir Dataset/splits/train`, then retrieve using the same directory and omit the query limit. A checkpoint can be reused across galleries.
+
+If a Drive restore changed the paths or timestamps of the same S2/S3 files, add `--force-gallery` to `retrieve` for either backend or to `train-dense` when reusing a lexical `--negative-index`. In the Colab notebook, set `FORCE_GALLERY = True`. Rebuild the index if the S2/S3 contents changed.
 
 ## Evaluate candidates
 

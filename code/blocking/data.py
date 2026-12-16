@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import re
+import sys
 import unicodedata
 from dataclasses import dataclass
 from itertools import islice
@@ -119,9 +120,20 @@ def read_metadata(directory):
         return json.load(stream)
 
 
-def verify_gallery(metadata, dataset):
+def verify_gallery(metadata, dataset, *, force_gallery=False):
+    if force_gallery:
+        print(
+            "Warning: --force-gallery skips the S2/S3 gallery identity check. "
+            "Use an index built from the same gallery.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return
     if metadata["gallery"] != dataset.gallery_identity():
-        raise ValueError("This index was built from a different S2/S3 gallery or its source files changed")
+        raise ValueError(
+            "This index was built from a different S2/S3 gallery or its source files changed. "
+            "If you restored the same gallery from a copy, retry with --force-gallery."
+        )
 
 
 def write_json(path, data):

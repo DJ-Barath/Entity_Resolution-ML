@@ -88,7 +88,10 @@ def train_dense(args, dataset):
         lexical = LexicalRetriever(args.negative_index)
     device = runtime(args.device, args.threads)
     with staged_file(args.checkpoint) as temporary:
-        train(dataset, temporary, encoder, config, device, lexical, progress_config=progress_config)
+        train(
+            dataset, temporary, encoder, config, device, lexical,
+            progress_config=progress_config, force_gallery=args.force_gallery,
+        )
     print(f"Wrote encoder checkpoint to {args.checkpoint}", flush=True)
 
 
@@ -153,7 +156,7 @@ def query_batches(dataset, limit, offset, batch_size, by_country):
 
 def make_retriever(args, dataset):
     metadata = read_metadata(args.index_dir)
-    verify_gallery(metadata, dataset)
+    verify_gallery(metadata, dataset, force_gallery=args.force_gallery)
     if metadata["backend"] == "lexical":
         from blocking.lexical import LexicalRetriever, ParallelLexicalRetriever
 
@@ -312,6 +315,11 @@ def parser_for_cli():
                            help="Keep this many of the rarest indexed grams per lexical query channel")
     for subparser in (training, dense, retrieval):
         subparser.add_argument("--no-progress", action="store_true", help="Disable progress updates")
+    for subparser in (training, retrieval):
+        subparser.add_argument(
+            "--force-gallery", action="store_true",
+            help="Skip the S2/S3 gallery identity check when reusing an index",
+        )
     return parser
 
 
