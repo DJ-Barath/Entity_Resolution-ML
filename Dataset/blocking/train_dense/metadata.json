@@ -1,0 +1,51 @@
+{
+  "backend": "dense",
+  "config": {
+    "kind": "hnsw",
+    "hnsw_m": 16,
+    "ef_construction": 100,
+    "ef_search": 80,
+    "country_scope": "same",
+    "batch_size": 512,
+    "threads": 4
+  },
+  "gallery": [
+    {
+      "path": "/content/Entity_Resolution-ML/Dataset/splits/train/train_source2.tsv",
+      "size": 396095087,
+      "mtime_ns": 1797353189225203970
+    },
+    {
+      "path": "/content/Entity_Resolution-ML/Dataset/splits/train/train_source3.tsv",
+      "size": 407902759,
+      "mtime_ns": 1797353274520967366
+    }
+  ],
+  "shards": [
+    {
+      "source": 2,
+      "country": "india",
+      "stem": "s2-0",
+      "records": 1619039
+    },
+    {
+      "source": 2,
+      "country": "us",
+      "stem": "s2-1",
+      "records": 2412593
+    },
+    {
+      "source": 3,
+      "country": "us",
+      "stem": "s3-0",
+      "records": 2534931
+    },
+    {
+      "source": 3,
+      "country": "india",
+      "stem": "s3-1",
+      "records": 1698618
+    }
+  ],
+  "build_seconds": 5660.382091165
+}

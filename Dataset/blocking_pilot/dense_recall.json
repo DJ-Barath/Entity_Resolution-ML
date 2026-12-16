@@ -1,0 +1,36 @@
+{
+  "queries": 350,
+  "candidate_pairs": 14000,
+  "candidate_count_p50": 40,
+  "candidate_count_p95": 40,
+  "matched_anchors": 328,
+  "anchors_with_all_matches": 277,
+  "all_matches_recall": 0.8445121951219512,
+  "links_found": 1151,
+  "links_expected": 1216,
+  "link_recall": 0.946546052631579,
+  "by_source": {
+    "S2": {
+      "found": 532,
+      "expected": 556,
+      "recall": 0.9568345323741008
+    },
+    "S3": {
+      "found": 619,
+      "expected": 660,
+      "recall": 0.9378787878787879
+    }
+  },
+  "backend": "dense",
+  "top_k_per_source": 20,
+  "country_scope": "same",
+  "dataset": {
+    "directory": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\blocking_pilot\\evaluation",
+    "prefix": "evaluation"
+  },
+  "seconds": 0.2245418000020436,
+  "index_build_seconds": 2.0010508999985177,
+  "query_limit": null,
+  "ann_kind": "hnsw",
+  "ef_search": 80
+}

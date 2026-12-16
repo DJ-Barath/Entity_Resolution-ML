@@ -1,0 +1,36 @@
+{
+  "queries": 350,
+  "candidate_pairs": 14000,
+  "candidate_count_p50": 40,
+  "candidate_count_p95": 40,
+  "matched_anchors": 328,
+  "anchors_with_all_matches": 210,
+  "all_matches_recall": 0.6402439024390244,
+  "links_found": 993,
+  "links_expected": 1216,
+  "link_recall": 0.8166118421052632,
+  "by_source": {
+    "S2": {
+      "found": 454,
+      "expected": 556,
+      "recall": 0.8165467625899281
+    },
+    "S3": {
+      "found": 539,
+      "expected": 660,
+      "recall": 0.8166666666666667
+    }
+  },
+  "backend": "lexical",
+  "top_k_per_source": 20,
+  "country_scope": "same",
+  "dataset": {
+    "directory": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\splits\\evaluation",
+    "prefix": "evaluation"
+  },
+  "seconds": 4.999026700003014,
+  "index_build_seconds": 25.69548620000205,
+  "query_limit": 350,
+  "lexical_workers": 4,
+  "lexical_rare_grams": 24
+}

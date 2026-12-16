@@ -1,0 +1,31 @@
+{
+  "backend": "lexical",
+  "config": {
+    "min_gram": 3,
+    "max_gram": 3,
+    "max_query_grams": 64,
+    "channel_depth": 60,
+    "rrf_constant": 60,
+    "transliteration": true,
+    "country_scope": "same",
+    "writer_memory_mb": 256,
+    "threads": 2
+  },
+  "gallery": [
+    {
+      "path": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\blocking_pilot\\evaluation\\evaluation_source2.tsv",
+      "size": 564652,
+      "mtime_ns": 1797334733168088000
+    },
+    {
+      "path": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\blocking_pilot\\evaluation\\evaluation_source3.tsv",
+      "size": 579439,
+      "mtime_ns": 1797334734327895300
+    }
+  ],
+  "counts": {
+    "S2": 5954,
+    "S3": 6110
+  },
+  "build_seconds": 0.5615901000019221
+}

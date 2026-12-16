@@ -1,0 +1,31 @@
+{
+  "backend": "lexical",
+  "config": {
+    "min_gram": 3,
+    "max_gram": 3,
+    "max_query_grams": 64,
+    "channel_depth": 60,
+    "rrf_constant": 60,
+    "transliteration": true,
+    "country_scope": "same",
+    "writer_memory_mb": 256,
+    "threads": 2
+  },
+  "gallery": [
+    {
+      "path": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\splits\\evaluation\\evaluation_source2.tsv",
+      "size": 49268046,
+      "mtime_ns": 1797333814249623600
+    },
+    {
+      "path": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\splits\\evaluation\\evaluation_source3.tsv",
+      "size": 50809785,
+      "mtime_ns": 1797333918507286300
+    }
+  ],
+  "counts": {
+    "S2": 502747,
+    "S3": 528358
+  },
+  "build_seconds": 25.69548620000205
+}

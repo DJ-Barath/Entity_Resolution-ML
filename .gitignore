@@ -1,8 +1,12 @@
 
 # exclude the datasets
-Dataset/
+/Dataset/**
+!/Dataset/**/
+!/Dataset/**/*.json
+!/Dataset/**/*.json
 Sample_Dataset/
 PreProcessedSample/
+
 
 # exclude the Models
 Models/

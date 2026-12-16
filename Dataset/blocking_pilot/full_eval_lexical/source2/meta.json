@@ -1,0 +1,112 @@
+{
+  "index_settings": {
+    "docstore_compression": "lz4",
+    "docstore_blocksize": 16384
+  },
+  "segments": [
+    {
+      "segment_id": "e9e67217-8519-45f0-9485-a8f8cf0292bf",
+      "max_doc": 253531,
+      "deletes": null
+    },
+    {
+      "segment_id": "d788c5f7-9eeb-4c02-9a40-b06b6c742a64",
+      "max_doc": 249216,
+      "deletes": null
+    }
+  ],
+  "schema": [
+    {
+      "name": "entity_id",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": true,
+        "fast": false
+      }
+    },
+    {
+      "name": "country",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "short_name",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "freq",
+          "fieldnorms": true,
+          "tokenizer": "character_grams"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "address",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "freq",
+          "fieldnorms": true,
+          "tokenizer": "character_grams"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "name_ascii",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "freq",
+          "fieldnorms": true,
+          "tokenizer": "character_grams"
+        },
+        "stored": false,
+        "fast": false
+      }
+    },
+    {
+      "name": "short_name_ascii",
+      "type": "text",
+      "options": {
+        "indexing": {
+          "record": "basic",
+          "fieldnorms": true,
+          "tokenizer": "raw"
+        },
+        "stored": false,
+        "fast": false
+      }
+    }
+  ],
+  "opstamp": 502749
+}

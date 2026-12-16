@@ -1,0 +1,51 @@
+{
+  "backend": "dense",
+  "config": {
+    "kind": "hnsw",
+    "hnsw_m": 16,
+    "ef_construction": 100,
+    "ef_search": 80,
+    "country_scope": "same",
+    "batch_size": 512,
+    "threads": 4
+  },
+  "gallery": [
+    {
+      "path": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\splits\\evaluation\\evaluation_source2.tsv",
+      "size": 49268046,
+      "mtime_ns": 1797333814249623600
+    },
+    {
+      "path": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\splits\\evaluation\\evaluation_source3.tsv",
+      "size": 50809785,
+      "mtime_ns": 1797333918507286300
+    }
+  ],
+  "shards": [
+    {
+      "source": 2,
+      "country": "us",
+      "stem": "s2-0",
+      "records": 302346
+    },
+    {
+      "source": 2,
+      "country": "india",
+      "stem": "s2-1",
+      "records": 200401
+    },
+    {
+      "source": 3,
+      "country": "us",
+      "stem": "s3-0",
+      "records": 317963
+    },
+    {
+      "source": 3,
+      "country": "india",
+      "stem": "s3-1",
+      "records": 210395
+    }
+  ],
+  "build_seconds": 228.6523312999998
+}

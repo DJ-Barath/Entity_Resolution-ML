@@ -1,0 +1,138 @@
+{
+  "input_directory": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\train",
+  "seed": 42,
+  "requested_ratios": {
+    "train": 0.8,
+    "evaluation": 0.1,
+    "test": 0.1
+  },
+  "name_group_limit": 256,
+  "largest_group_source1_records": 256,
+  "labeled_links": 7638365,
+  "splits": {
+    "train": {
+      "records": {
+        "S1": 1768501,
+        "S2": 4031632,
+        "S3": 4233549
+      },
+      "countries_by_source": {
+        "S1": {
+          "US": 1058631,
+          "India": 709870
+        },
+        "S2": {
+          "India": 1619039,
+          "US": 2412593
+        },
+        "S3": {
+          "US": 2534931,
+          "India": 1698618
+        }
+      },
+      "matches_per_source1": {
+        "0": 98963,
+        "1": 95407,
+        "2": 300978,
+        "3": 425098,
+        "4": 387902,
+        "5": 257932,
+        "6": 132149,
+        "7": 51213,
+        "8": 14965,
+        "9": 3434,
+        "10": 430,
+        "11": 30
+      },
+      "distractor_assignment": {
+        "seeded": 2038499,
+        "same_name": 102694,
+        "same_address": 3400,
+        "conflicting_hints": 20,
+        "exact_profile": 2
+      }
+    },
+    "evaluation": {
+      "records": {
+        "S1": 220228,
+        "S2": 502747,
+        "S3": 528358
+      },
+      "countries_by_source": {
+        "S1": {
+          "US": 132852,
+          "India": 87376
+        },
+        "S2": {
+          "US": 302346,
+          "India": 200401
+        },
+        "S3": {
+          "US": 317963,
+          "India": 210395
+        }
+      },
+      "matches_per_source1": {
+        "0": 12179,
+        "1": 11917,
+        "2": 37228,
+        "3": 53278,
+        "4": 48353,
+        "5": 32100,
+        "6": 16400,
+        "7": 6457,
+        "8": 1870,
+        "9": 388,
+        "10": 56,
+        "11": 2
+      },
+      "distractor_assignment": {
+        "seeded": 254885,
+        "same_name": 13028,
+        "same_address": 437,
+        "conflicting_hints": 3
+      }
+    },
+    "test": {
+      "records": {
+        "S1": 218092,
+        "S2": 500237,
+        "S3": 523696
+      },
+      "countries_by_source": {
+        "S1": {
+          "US": 132150,
+          "India": 85942
+        },
+        "S2": {
+          "US": 301878,
+          "India": 198359
+        },
+        "S3": {
+          "US": 317162,
+          "India": 206534
+        }
+      },
+      "matches_per_source1": {
+        "0": 12105,
+        "1": 11833,
+        "2": 37006,
+        "3": 52465,
+        "4": 47860,
+        "5": 31925,
+        "6": 16319,
+        "7": 6298,
+        "8": 1845,
+        "9": 383,
+        "10": 48,
+        "11": 5
+      },
+      "distractor_assignment": {
+        "seeded": 255737,
+        "same_name": 12783,
+        "same_address": 364,
+        "conflicting_hints": 2
+      }
+    }
+  }
+}
