@@ -1,0 +1,37 @@
+{
+  "queries": 10000,
+  "candidate_pairs": 400000,
+  "candidate_count_p50": 40,
+  "candidate_count_p95": 40,
+  "matched_anchors": 9449,
+  "anchors_with_all_matches": 6890,
+  "all_matches_recall": 0.7291776907609271,
+  "links_found": 30946,
+  "links_expected": 34450,
+  "link_recall": 0.8982873730043541,
+  "by_source": {
+    "S2": {
+      "found": 15164,
+      "expected": 16642,
+      "recall": 0.9111885590674198
+    },
+    "S3": {
+      "found": 15782,
+      "expected": 17808,
+      "recall": 0.8862309074573226
+    }
+  },
+  "backend": "dense",
+  "top_k_per_source": 20,
+  "country_scope": "same",
+  "dataset": {
+    "directory": "/content/Entity_Resolution-ML/Dataset/splits/evaluation",
+    "prefix": "evaluation"
+  },
+  "seconds": 19.910041171999183,
+  "index_build_seconds": 610.556868058,
+  "query_limit": 10000,
+  "query_offset": 0,
+  "ann_kind": "hnsw",
+  "ef_search": 160
+}
