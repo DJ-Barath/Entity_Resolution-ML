@@ -82,6 +82,31 @@ class BlockingTests(unittest.TestCase):
         self.assertEqual(parallel.search(records, 1), hit_lists)
 
     @unittest.skipUnless(find_spec("torch") and find_spec("faiss"), "PyTorch and FAISS are required")
+    def test_dense_negative_mining_groups_countries_and_excludes_all_positives(self):
+        from blocking.data import Hit
+        from blocking.dense import TrainingConfig, mine_negatives
+
+        class Retriever:
+            metadata = {"backend": "dense", "config": {"country_scope": "same"}}
+
+            def __init__(self):
+                self.calls = []
+
+            def search(self, records, top_k):
+                self.calls.append([record.country for record in records])
+                return [[Hit("S2-positive", 0.99), Hit("S3-positive", 0.98),
+                         Hit("S3-negative", 0.96), Hit("S2-negative", 0.95)] for _ in records]
+
+        retriever = Retriever()
+        queries = {key: Record(key, "", "", country) for key, country in
+                   (("S1-a", "us"), ("S1-b", "india"), ("S1-c", "us"))}
+        labels = dict.fromkeys(queries, ("S2-positive", "S3-positive"))
+        negatives = mine_negatives(retriever, queries, labels,
+                                   TrainingConfig(hard_negatives=1, mining_batch_size=2))
+        self.assertEqual(retriever.calls, [["india"], ["us", "us"]])
+        self.assertEqual(negatives, dict.fromkeys(queries, ["S3-negative"]))
+
+    @unittest.skipUnless(find_spec("torch") and find_spec("faiss"), "PyTorch and FAISS are required")
     def test_dense_trains_and_reopens_independent_country_shards(self):
         from blocking.dense import (
             AnnConfig, DenseRetriever, EncoderConfig, TrainingConfig, build_index, runtime, train,

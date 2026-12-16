@@ -1,0 +1,43 @@
+{
+  "score_quantiles_p10_p50_p90": {
+    "S2_positive": [
+      0.8050063967704773,
+      0.9093395173549652,
+      0.972514283657074
+    ],
+    "S2_negative": [
+      0.6609122455120087,
+      0.7160966098308563,
+      0.7905095815658569
+    ],
+    "S3_positive": [
+      0.791617500782013,
+      0.8949938118457794,
+      0.9567946910858154
+    ],
+    "S3_negative": [
+      0.660401725769043,
+      0.715857744216919,
+      0.788537323474884
+    ]
+  },
+  "directly_scored_misses_vs_ann_boundary": {
+    "S2": {
+      "below_returned_80th_score": 785,
+      "above_returned_80th_score": 643
+    },
+    "S3": {
+      "below_returned_80th_score": 1174,
+      "above_returned_80th_score": 672
+    }
+  },
+  "thresholds": {
+    "match_mean_20": 0.7862868905067444,
+    "match_mean_30": 0.7678083181381226,
+    "match_mean_40": 0.7537580728530884,
+    "match_mean_50": 0.7425640225410461,
+    "match_mean_60": 0.7331093549728394,
+    "match_mean_80": 0.7171046733856201,
+    "match_top20_per_source_links": 0.7357004880905151
+  }
+}

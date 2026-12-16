@@ -27,6 +27,8 @@
     "positives_per_anchor": 2,
     "hard_negatives": 4,
     "mining_top_k": 12,
+    "mining_batch_size": 512,
+    "mining_ef_search": 160,
     "learning_rate": 0.001,
     "temperature": 0.07,
     "seed": 42

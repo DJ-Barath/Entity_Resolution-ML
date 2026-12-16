@@ -7,7 +7,9 @@ import sys
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from functools import lru_cache
+from itertools import groupby
 from pathlib import Path
+from time import perf_counter
 from zlib import crc32
 
 import faiss
@@ -21,6 +23,9 @@ from .data import (
     verify_gallery, write_json,
 )
 from .progress import BatchProgress, RetrievalProgressConfig
+
+
+_UNLOADED_SHARDS = object()
 
 
 @dataclass(frozen=True)
@@ -43,6 +48,8 @@ class TrainingConfig:
     positives_per_anchor: int = 2
     hard_negatives: int = 4
     mining_top_k: int = 12
+    mining_batch_size: int = 256
+    mining_ef_search: int | None = None
     learning_rate: float = 0.001
     temperature: float = 0.07
     seed: int = 42
@@ -170,19 +177,28 @@ def read_selected(dataset, source, identifiers):
 def mine_negatives(retriever, queries, labels, config, *, progress_config=None):
     if retriever is None or config.hard_negatives == 0:
         return {}
+    backend = retriever.metadata["backend"]
+    records = queries.values()
+    groups = (records,)
+    if backend == "dense" and retriever.metadata["config"]["country_scope"] == "same":
+        def country(record):
+            return record.country
+
+        groups = (group for _, group in groupby(sorted(records, key=country), key=country))
     negatives = {}
     progress = None
     if progress_config is not None:
-        progress = BatchProgress(progress_config, "Mining lexical hard negatives", "anchors", len(queries))
-    for batch in batches(queries.values(), 256):
-        for record, hits in zip(batch, retriever.search(batch, config.mining_top_k)):
-            positives = labels[record.entity_id]
-            candidates = sorted(hits, key=lambda hit: (-hit.score, hit.entity_id))
-            negatives[record.entity_id] = [
-                hit.entity_id for hit in candidates if hit.entity_id not in positives
-            ][:config.hard_negatives]
-        if progress is not None:
-            progress.update(len(negatives))
+        progress = BatchProgress(progress_config, f"Mining {backend} hard negatives", "anchors", len(queries))
+    for group in groups:
+        for batch in batches(group, config.mining_batch_size):
+            for record, hits in zip(batch, retriever.search(batch, config.mining_top_k), strict=True):
+                positives = labels[record.entity_id]
+                candidates = sorted(hits, key=lambda hit: (-hit.score, hit.entity_id))
+                negatives[record.entity_id] = [
+                    hit.entity_id for hit in candidates if hit.entity_id not in positives
+                ][:config.hard_negatives]
+            if progress is not None:
+                progress.update(len(negatives))
     if progress is not None:
         progress.update(len(negatives), finished=True)
     return negatives
@@ -195,9 +211,14 @@ def multi_positive_loss(q_vectors, t_vectors, positive, temperature):
 
 
 def train(dataset, destination, encoder_config, config, device, lexical_retriever=None, *,
+          negative_retriever=None,
           progress_config=RetrievalProgressConfig(), force_gallery=False):
     if lexical_retriever is not None:
-        verify_gallery(lexical_retriever.metadata, dataset, force_gallery=force_gallery)
+        if negative_retriever is not None:
+            raise ValueError("Pass one hard-negative retriever")
+        negative_retriever = lexical_retriever
+    if negative_retriever is not None:
+        verify_gallery(negative_retriever.metadata, dataset, force_gallery=force_gallery)
     rng = random.Random(config.seed)
     torch.manual_seed(config.seed)
     if progress_config is not None:
@@ -208,7 +229,13 @@ def train(dataset, destination, encoder_config, config, device, lexical_retrieve
     if progress_config is not None:
         print(f"Loading {len(labels):,} sampled S1 anchors", file=sys.stderr, flush=True)
     queries = read_selected(dataset, 1, labels)
-    negatives = mine_negatives(lexical_retriever, queries, labels, config, progress_config=progress_config)
+    mining_started = perf_counter()
+    try:
+        negatives = mine_negatives(negative_retriever, queries, labels, config, progress_config=progress_config)
+    finally:
+        if isinstance(negative_retriever, DenseRetriever):
+            negative_retriever.clear_cached_shards()
+    mining_seconds = perf_counter() - mining_started
     target_ids = {entity_id for matches in labels.values() for entity_id in matches}
     target_ids.update(entity_id for matches in negatives.values() for entity_id in matches)
     if progress_config is not None:
@@ -276,6 +303,8 @@ def train(dataset, destination, encoder_config, config, device, lexical_retrieve
         "training_data": dataset.identity(),
         "anchors": len(anchor_ids),
         "mined_pairs": sum(map(len, negatives.values())),
+        "mining_backend": negative_retriever.metadata["backend"] if negative_retriever is not None else None,
+        "mining_seconds": mining_seconds,
         "loss": means,
         "state_dict": encoder.state_dict(),
     }, destination)
@@ -374,10 +403,14 @@ class DenseRetriever:
         self.encoder, self.tokenize = load_encoder(self.directory / "encoder.pt", device)
         self.device = device
         self.ef_search = self.config.ef_search if ef_search is None else ef_search
-        self.active_country = None
+        self.active_country = _UNLOADED_SHARDS
         self.indexes = []
         if self.config.country_scope == "all":
             self.load_country(None)
+
+    def clear_cached_shards(self):
+        self.indexes.clear()
+        self.active_country = _UNLOADED_SHARDS
 
     def load_country(self, country):
         self.indexes.clear()
@@ -396,12 +429,13 @@ class DenseRetriever:
         self.active_country = country
 
     def search(self, records, top_k):
+        country = None
         if self.config.country_scope == "same":
             country = records[0].country
             if any(record.country != country for record in records):
                 raise ValueError("Dense search batches must contain a single country when sharded")
-            if country != self.active_country:
-                self.load_country(country)
+        if country != self.active_country:
+            self.load_country(country)
         hits = [[] for _ in records]
         if not self.indexes:
             return hits

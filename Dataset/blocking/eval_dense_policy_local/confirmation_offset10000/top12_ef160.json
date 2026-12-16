@@ -1,0 +1,37 @@
+{
+  "queries": 10000,
+  "candidate_pairs": 240000,
+  "candidate_count_p50": 24,
+  "candidate_count_p95": 24,
+  "matched_anchors": 9471,
+  "anchors_with_all_matches": 6590,
+  "all_matches_recall": 0.6958082567838665,
+  "links_found": 30759,
+  "links_expected": 34887,
+  "link_recall": 0.8816751225384813,
+  "by_source": {
+    "S2": {
+      "found": 15025,
+      "expected": 16809,
+      "recall": 0.8938663811053602
+    },
+    "S3": {
+      "found": 15734,
+      "expected": 18078,
+      "recall": 0.8703396393406351
+    }
+  },
+  "backend": "dense",
+  "top_k_per_source": 12,
+  "country_scope": "same",
+  "dataset": {
+    "directory": "C:\\main\\Hackathons\\Amazon-ML\\Dataset\\splits\\evaluation",
+    "prefix": "evaluation"
+  },
+  "seconds": 7.888358599999265,
+  "index_build_seconds": 330.6071448999992,
+  "query_limit": 10000,
+  "query_offset": 10000,
+  "ann_kind": "hnsw",
+  "ef_search": 160
+}

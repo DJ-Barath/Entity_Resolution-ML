@@ -65,7 +65,7 @@ def build_lexical(args, dataset):
 
 
 def train_dense(args, dataset):
-    from blocking.dense import EncoderConfig, TrainingConfig, runtime, train
+    from blocking.dense import DenseRetriever, EncoderConfig, TrainingConfig, runtime, train
 
     settings = load_config(args)
     progress_config = progress_settings(args, settings)
@@ -73,7 +73,9 @@ def train_dense(args, dataset):
     config = TrainingConfig(**settings.get("training", {}))
     require_positive(encoder, "buckets token_dim embedding_dim min_gram max_gram name_grams address_grams")
     validate_grams(encoder)
-    require_positive(config, "max_anchors epochs batch_size positives_per_anchor mining_top_k")
+    require_positive(config, "max_anchors epochs batch_size positives_per_anchor mining_top_k mining_batch_size")
+    if config.mining_ef_search is not None:
+        require_positive(config, "mining_ef_search")
     if config.batch_size < 2:
         raise ValueError("batch_size must be at least 2")
     if type(config.hard_negatives) is not int or config.hard_negatives < 0:
@@ -81,15 +83,21 @@ def train_dense(args, dataset):
     for value in (config.learning_rate, config.temperature):
         if not math.isfinite(value) or value <= 0:
             raise ValueError("learning_rate and temperature must be finite and positive")
-    lexical = None
-    if args.negative_index:
-        from blocking.lexical import LexicalRetriever
-
-        lexical = LexicalRetriever(args.negative_index)
     device = runtime(args.device, args.threads)
+    negative_retriever = None
+    if args.negative_index and config.hard_negatives:
+        backend = read_metadata(args.negative_index)["backend"]
+        if backend == "dense":
+            negative_retriever = DenseRetriever(args.negative_index, device, config.mining_ef_search)
+        elif backend == "lexical":
+            from blocking.lexical import LexicalRetriever
+
+            negative_retriever = LexicalRetriever(args.negative_index)
+        else:
+            raise ValueError(f"Unknown hard-negative index backend {backend!r}")
     with staged_file(args.checkpoint) as temporary:
         train(
-            dataset, temporary, encoder, config, device, lexical,
+            dataset, temporary, encoder, config, device, negative_retriever=negative_retriever,
             progress_config=progress_config, force_gallery=args.force_gallery,
         )
     print(f"Wrote encoder checkpoint to {args.checkpoint}", flush=True)
@@ -283,7 +291,7 @@ def parser_for_cli():
 
     training = command("train-dense", train_dense, "Train the supervised bi-encoder", "train")
     training.add_argument("--checkpoint", type=Path, required=True)
-    training.add_argument("--negative-index", type=Path, help="Lexical index built from this training gallery")
+    training.add_argument("--negative-index", type=Path, help="Dense or lexical index built from this training gallery")
     training.add_argument("--config", type=Path)
     training.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     training.add_argument("--threads", type=positive_int, default=4)
